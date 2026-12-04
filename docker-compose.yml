@@ -1,0 +1,18 @@
+services:
+  logrelay:
+    build: .
+    container_name: logrelay-relay
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./relay-data:/data
+    environment:
+      LOGRELAY_LISTEN: "0.0.0.0:8080"
+      LOGRELAY_DATA_DIR: "/data"
+      LOGRELAY_PUBLIC_URL: "http://localhost:8080"
+      LOGRELAY_ALLOW_REGISTRATION: "true"
+      # Set to "true" to enable SaaS subscription plans, quotas, and redemption codes:
+      LOGRELAY_BILLING_ENABLED: "false"
+      # Optional: set an admin token for headless /api/admin/* calls
+      # LOGRELAY_ADMIN_TOKEN: "change-me"

@@ -1,0 +1,18 @@
+[Unit]
+Description=LogRelay task and file relay
+After=network.target
+
+[Service]
+Type=simple
+User=logrelay
+ExecStart=/usr/local/bin/logrelay-relay -c /etc/logrelay/relay.yaml
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/logrelay
+
+[Install]
+WantedBy=multi-user.target

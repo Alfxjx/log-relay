@@ -1,0 +1,56 @@
+@if (error(); as message) { <lr-page-error [message]="message" (retry)="refresh()" /> }
+<section id="page-admin" class="page" aria-labelledby="admin-title" [attr.aria-busy]="loading()">
+  <div class="page-head"><div><h1 id="admin-title" tabindex="-1">管理后台</h1><p>管理租户套餐、流量额度与兑换码。</p></div></div>
+  <div class="grid-2">
+    <section class="panel">
+      <h2>生成兑换码</h2>
+      <form id="admin-code-form" class="admin-form" ngNativeValidate (ngSubmit)="createCodes()">
+        <label>兑换码类型<select id="code-kind" name="kind" [(ngModel)]="code.kind"><option value="plan">套餐升级码</option><option value="traffic">流量加油包</option></select></label>
+        <label>套餐<select id="code-plan" name="plan" [(ngModel)]="code.plan_id"><option value="pro">Pro</option><option value="team">Team</option></select></label>
+        <label>有效天数<input id="code-days" type="number" name="days" min="1" required [(ngModel)]="code.duration_days" /></label>
+        <label>流量（GB）<input id="code-gb" type="number" name="gigabytes" min="1" required [(ngModel)]="code.bonus_gb" /></label>
+        <label>生成数量<input id="code-count" type="number" name="count" min="1" max="50" required [(ngModel)]="code.count" /></label>
+        <button class="btn primary" type="submit" [disabled]="saving()">生成</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>调整租户配额</h2>
+      <form id="admin-grant-form" class="admin-form" ngNativeValidate (ngSubmit)="saveGrant()">
+        <label class="span-2">租户 ID<input id="grant-tenant" type="text" name="tenant" required [(ngModel)]="tenant" /></label>
+        <label>套餐<select id="grant-plan" name="plan" [(ngModel)]="grant.plan_id"><option value="">不改套餐</option><option value="free">Free</option><option value="pro">Pro</option><option value="team">Team</option></select></label>
+        <label>有效天数<input id="grant-days" type="number" name="days" min="1" required [(ngModel)]="grant.duration_days" /></label>
+        <label>赠送流量（GB）<input id="grant-gb" type="number" name="gigabytes" min="0" required [(ngModel)]="grant.add_bonus_gb" /></label>
+        <button class="btn primary" type="submit" [disabled]="saving()">保存配额</button>
+      </form>
+    </section>
+  </div>
+  <section class="table-section">
+    <h2 id="tenants-title">租户列表</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="tenants-title">
+      <table aria-labelledby="tenants-title">
+        <thead><tr><th scope="col">租户 ID</th><th scope="col">名称</th><th scope="col">邮箱</th><th scope="col">套餐</th><th scope="col">本月已用</th><th scope="col">加油包</th><th scope="col">设备数</th></tr></thead>
+        <tbody id="admin-tenants-body">
+          @for (tenant of data()?.tenants ?? []; track tenant.tenant_id) {
+            <tr><td><code>{{ tenant.tenant_id }}</code></td><td>{{ tenant.name }}</td><td>{{ tenant.owner_email }}</td><td>{{ tenant.plan_id }}</td>
+              <td>{{ tenant.used_bytes | bytes }}</td><td>{{ tenant.bonus_bytes | bytes }}</td><td>{{ tenant.active_agents }}</td></tr>
+          } @empty { <tr><td colspan="7" class="table-message">{{ empty('暂无租户。') }}</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="table-section">
+    <h2 id="codes-title">兑换码列表</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="codes-title">
+      <table aria-labelledby="codes-title">
+        <thead><tr><th scope="col">兑换码</th><th scope="col">类型</th><th scope="col">内容</th><th scope="col">状态</th></tr></thead>
+        <tbody id="admin-codes-body">
+          @for (code of data()?.codes ?? []; track code.code) {
+            <tr><td><code>{{ code.code }}</code></td><td>{{ code.kind === 'plan' ? '套餐升级码' : '流量加油包' }}</td>
+              <td>{{ code.kind === 'plan' ? code.plan_id + '（' + code.duration_days + ' 天）' : (code.bonus_bytes | bytes) }}</td>
+              <td><span class="status" [class.good]="!code.redeemed_by_tenant">{{ code.redeemed_by_tenant ? '已核销' : '可用' }}</span></td></tr>
+          } @empty { <tr><td colspan="4" class="table-message">{{ empty('暂无兑换码。') }}</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>

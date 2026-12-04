@@ -1,0 +1,43 @@
+<div id="auth-view" class="auth-shell">
+  <section class="auth-intro" aria-label="LogRelay">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>LogRelay</span></div>
+    <div class="auth-intro-body">
+      <p class="auth-title">远程日志<br />按需采集</p>
+      <p class="auth-summary">管理设备、下发采集任务并下载归档。</p>
+      <div class="relay-diagram" aria-hidden="true">
+        <span class="relay-end">远程设备</span><i></i>
+        <span class="relay-center">LogRelay</span><i></i>
+        <span class="relay-end">归档文件</span>
+      </div>
+    </div>
+    <span class="mode-badge">{{ session.mode() }}</span>
+  </section>
+  <main class="auth-main">
+    <div class="auth-content">
+      <h1>{{ mode() === 'login' ? '登录控制台' : '创建工作区' }}</h1>
+      <div class="tabs" aria-label="账号操作">
+        <button id="tab-login" class="tab" [class.active]="mode() === 'login'" [attr.aria-pressed]="mode() === 'login'"
+          type="button" [disabled]="saving()" (click)="selectMode('login')">登录</button>
+        @if (session.config()?.allow_registration) {
+          <button id="tab-register" class="tab" [class.active]="mode() === 'register'" [attr.aria-pressed]="mode() === 'register'"
+            type="button" [disabled]="saving()" (click)="selectMode('register')">注册</button>
+        }
+      </div>
+      <form id="auth-form" class="stack" ngNativeValidate (ngSubmit)="submit()">
+        <label for="auth-email">邮箱</label>
+        <input id="auth-email" name="email" type="email" autocomplete="username" required placeholder="you@example.com" [(ngModel)]="email" />
+        <label for="auth-password">密码</label>
+        <input id="auth-password" name="password" type="password" [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+          required minlength="6" placeholder="至少 6 位" [(ngModel)]="password" />
+        @if (mode() === 'register') {
+          <div class="stack">
+            <label for="auth-workspace">工作区名称（可选）</label>
+            <input id="auth-workspace" name="workspace" type="text" [(ngModel)]="workspace" />
+          </div>
+        }
+        @if (session.authMessage(); as error) { <div id="auth-error" class="error-msg" role="alert">{{ error }}</div> }
+        <button id="auth-submit" class="btn primary" type="submit" [disabled]="saving()">{{ mode() === 'login' ? '登录' : '注册并创建工作区' }}</button>
+      </form>
+    </div>
+  </main>
+</div>

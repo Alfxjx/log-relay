@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LogRelay Windows 工作台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="login-overlay" class="overlay hidden">
+    <div class="card modal-card">
+      <h2>访问鉴权</h2>
+      <p class="muted">当前服务已开启远程/访问密码保护，请输入启动时设置的 Access Token。</p>
+      <form id="login-form">
+        <label>Access Token</label>
+        <input type="password" id="login-token" placeholder="输入访问密码" required />
+        <div id="login-error" class="error-text"></div>
+        <button type="submit" class="btn primary full">登录</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="mode-chooser" class="overlay hidden">
+    <div class="card modal-card wide">
+      <h2>选择当前机器角色</h2>
+      <p class="muted">此程序同时支持开发机与测试机，选择后可在顶部随时切换。</p>
+      <div class="chooser-grid">
+        <button class="chooser-btn" data-choose-mode="dev">
+          <strong>开发机模式 (Dev)</strong>
+          <span>拉取远程日志（支持增量同步）、推送部署包、管理 Agent 别名与连通性测试</span>
+        </button>
+        <button class="chooser-btn" data-choose-mode="agent">
+          <strong>测试机模式 (Agent)</strong>
+          <span>配置 agent.yaml、前台启停与实时日志、Windows 服务管理、开机自启</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <strong>LogRelay</strong>
+      <span id="runtime-badge" class="badge">Desktop</span>
+    </div>
+    <div class="mode-switch">
+      <button class="mode-btn" data-mode="dev">开发机模式</button>
+      <button class="mode-btn" data-mode="agent">测试机模式</button>
+    </div>
+    <div class="topbar-right">
+      <span id="top-status" class="muted small"></span>
+      <button id="logout-btn" class="btn small hidden">退出登录</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- DEV MODE -->
+    <section id="view-dev" class="hidden">
+      <nav class="tabs">
+        <button class="tab-btn active" data-dev-tab="fetch">拉取日志 / 文件</button>
+        <button class="tab-btn" data-dev-tab="push">推送部署包</button>
+        <button class="tab-btn" data-dev-tab="settings">连接与别名</button>
+      </nav>
+
+      <!-- DEV FETCH -->
+      <div id="dev-tab-fetch" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>拉取参数</h3>
+              <div class="inline-actions">
+                <select id="preset-select"><option value="">-- 选择预设 --</option></select>
+                <button id="preset-save-btn" class="btn small">存为预设</button>
+                <button id="preset-del-btn" class="btn small danger">删预设</button>
+              </div>
+            </div>
+            <form id="fetch-form" class="form-stack">
+              <div class="field">
+                <label>目标 Agent（别名或 ID，留空使用默认）</label>
+                <input id="fetch-agent" list="agent-alias-datalist" placeholder="例如 win01" />
+              </div>
+              <div class="field">
+                <label>拉取目录（paths，每行一个，留空则拉取全部 allow_paths）</label>
+                <textarea id="fetch-paths" rows="2" placeholder="例如 Log&#10;Data"></textarea>
+              </div>
+              <div class="grid-2-tight">
+                <div class="field">
+                  <label>时间范围 (since)</label>
+                  <input id="fetch-since" placeholder="例如 24h / 7d" />
+                </div>
+                <div class="field">
+                  <label>文件通配符 (include，逗号分隔)</label>
+                  <input id="fetch-include" placeholder="例如 *.log,*.txt" />
+                </div>
+              </div>
+              <div class="field">
+                <label>本地保存目录</label>
+                <div class="input-with-btn">
+                  <input id="fetch-out" placeholder="./remote-logs" />
+                  <button type="button" class="btn local-only" data-pick-dir="fetch-out">选择...</button>
+                </div>
+              </div>
+              <div class="checkbox-row">
+                <label><input type="checkbox" id="fetch-sync" /> 增量同步 (--sync)</label>
+                <label><input type="checkbox" id="fetch-no-extract" /> 仅下载 ZIP 不解压 (--no-extract)</label>
+              </div>
+              <div class="actions-row">
+                <button type="submit" id="fetch-submit-btn" class="btn primary">开始拉取</button>
+                <button type="button" id="fetch-cancel-btn" class="btn danger hidden">取消任务</button>
+                <button type="button" id="fetch-open-dir-btn" class="btn local-only hidden">打开输出目录</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>执行进度与输出</h3>
+              <span id="fetch-job-status" class="badge">空闲</span>
+            </div>
+            <pre id="fetch-log" class="terminal"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEV PUSH -->
+      <div id="dev-tab-push" class="tab-panel hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>推送部署包</h3>
+            <form id="push-form" class="form-stack">
+              <div class="field">
+                <label>目标 Agent（必填，别名或 ID）</label>
+                <input id="push-agent" list="agent-alias-datalist" required placeholder="例如 win01" />
+              </div>
+              <div class="field">
+                <label>部署目标名称 (deploy_target)</label>
+                <input id="push-target" required placeholder="例如 convert-app" />
+              </div>
+              <div class="field">
+                <label>本地发布包 (.zip)</label>
+                <div class="input-with-btn">
+                  <input id="push-file" required placeholder="选择或输入 .zip 文件路径" />
+                  <button type="button" class="btn local-only" data-pick-file="push-file">选择...</button>
+                </div>
+              </div>
+              <div class="actions-row">
+                <button type="submit" id="push-submit-btn" class="btn primary">上传并部署</button>
+                <button type="button" id="push-cancel-btn" class="btn danger hidden">取消任务</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>部署进度</h3>
+              <span id="push-job-status" class="badge">空闲</span>
+            </div>
+            <pre id="push-log" class="terminal"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEV SETTINGS -->
+      <div id="dev-tab-settings" class="tab-panel hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Relay 与 Client Token</h3>
+            <form id="dev-config-form" class="form-stack">
+              <div class="field">
+                <label>Relay 服务器地址</label>
+                <input id="dev-server" placeholder="https://relay.example.com" required />
+              </div>
+              <div class="field">
+                <label>Client Token (lr_cli_...) <span id="dev-token-status" class="muted small"></span></label>
+                <input id="dev-token" type="password" placeholder="留空则保持当前 Token 不变" />
+              </div>
+              <div class="field">
+                <label>默认本地保存目录</label>
+                <div class="input-with-btn">
+                  <input id="dev-default-out" placeholder="./remote-logs" />
+                  <button type="button" class="btn local-only" data-pick-dir="dev-default-out">选择...</button>
+                </div>
+              </div>
+              <div class="actions-row">
+                <button type="submit" class="btn primary">保存连接配置</button>
+                <button type="button" id="dev-test-relay-btn" class="btn">测试 Relay 连通性</button>
+              </div>
+              <div id="dev-config-msg" class="small"></div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Agent 别名管理 (agents.yaml)</h3>
+              <button id="alias-add-btn" class="btn small">+ 新增别名</button>
+            </div>
+            <table class="table" id="alias-table">
+              <thead><tr><th>默认</th><th>别名</th><th>Agent ID</th><th>操作</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div class="actions-row">
+              <button id="alias-save-btn" class="btn primary">保存别名</button>
+            </div>
+            <pre id="ping-log" class="terminal compact"></pre>
+          </div>
+        </div>
+      </div>
+      <datalist id="agent-alias-datalist"></datalist>
+    </section>
+
+    <!-- AGENT MODE -->
+    <section id="view-agent" class="hidden">
+      <nav class="tabs">
+        <button class="tab-btn active" data-agent-tab="console">运行控制台</button>
+        <button class="tab-btn" data-agent-tab="config">配置管理 (agent.yaml)</button>
+        <button class="tab-btn" data-agent-tab="webinfo">Web 访问信息</button>
+      </nav>
+
+      <!-- AGENT CONSOLE -->
+      <div id="agent-tab-console" class="tab-panel">
+        <div id="elevate-banner" class="banner hidden">
+          <span>当前非管理员权限，安装/启停 Windows 服务需要管理员权限。</span>
+          <button id="elevate-btn" class="btn small primary local-only">以管理员身份重启</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>运行状态与控制</h3>
+            <div class="kv-list">
+              <div><span>配置文件</span><strong id="st-cfg-path">-</strong></div>
+              <div><span>配置校验</span><strong id="st-cfg-valid">-</strong></div>
+              <div><span>前台运行</span><strong id="st-fg-state">-</strong></div>
+              <div><span>Windows 服务</span><strong id="st-svc-state">-</strong></div>
+            </div>
+            <div class="section-block">
+              <label class="small muted">前台运行控制（与 Windows 服务互斥）</label>
+              <div class="actions-row">
+                <button id="agent-start-btn" class="btn primary">启动前台 Agent</button>
+                <button id="agent-stop-btn" class="btn danger">停止前台 Agent</button>
+              </div>
+            </div>
+            <div class="section-block">
+              <label class="small muted">Windows 服务控制 (logrelay-agent)</label>
+              <div class="actions-row">
+                <button class="btn" data-svc-action="install">安装服务</button>
+                <button class="btn" data-svc-action="start">启动服务</button>
+                <button class="btn" data-svc-action="stop">停止服务</button>
+                <button class="btn danger" data-svc-action="uninstall">卸载服务</button>
+              </div>
+            </div>
+            <div class="section-block">
+              <label><input type="checkbox" id="agent-autostart-chk" /> 开机自启（托盘静默运行前台 Agent）</label>
+            </div>
+            <div id="agent-ctrl-msg" class="small"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>实时运行日志</h3>
+              <button id="agent-clear-log-btn" class="btn small">清屏</button>
+            </div>
+            <pre id="agent-log" class="terminal"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- AGENT CONFIG -->
+      <div id="agent-tab-config" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h3>agent.yaml 配置编辑</h3>
+            <div class="inline-actions">
+              <button id="agent-raw-toggle-btn" class="btn small">切换 YAML 原文</button>
+              <button id="agent-test-relay-btn" class="btn small">测试 Relay 连通性</button>
+            </div>
+          </div>
+          <div id="agent-cfg-validation" class="small"></div>
+
+          <form id="agent-cfg-form" class="form-stack">
+            <div class="grid-2-tight">
+              <div class="field"><label>Relay 服务器地址</label><input id="ac-server" required /></div>
+              <div class="field"><label>Agent ID</label><input id="ac-agent-id" required /></div>
+            </div>
+            <div class="grid-2-tight">
+              <div class="field"><label>Agent Token (lr_agt_...) <span id="ac-token-hint" class="muted small"></span></label><input id="ac-token" type="password" placeholder="留空保持现有 Token" /></div>
+              <div class="field"><label>轮询间隔 (poll_interval)</label><input id="ac-poll" placeholder="5s" /></div>
+            </div>
+            <div class="grid-2-tight">
+              <div class="field"><label>工作目录 (work_dir)</label><div class="input-with-btn"><input id="ac-workdir" /><button type="button" class="btn local-only" data-pick-dir="ac-workdir">选择...</button></div></div>
+              <div class="field"><label>日志目录 (log.dir)</label><div class="input-with-btn"><input id="ac-logdir" /><button type="button" class="btn local-only" data-pick-dir="ac-logdir">选择...</button></div></div>
+            </div>
+            <div class="grid-3-tight">
+              <div class="field"><label>单文件上限 (MB)</label><input id="ac-max-file" type="number" /></div>
+              <div class="field"><label>单次上传上限 (MB)</label><input id="ac-max-upload" type="number" /></div>
+              <div class="field"><label>总采集上限 (MB)</label><input id="ac-max-total" type="number" /></div>
+            </div>
+            <div class="field">
+              <label>允许采集目录 (allow_paths，每行一个)</label>
+              <div class="input-with-btn">
+                <textarea id="ac-allow-paths" rows="3" placeholder="D:\app\logs"></textarea>
+                <button type="button" id="ac-add-allow-path-btn" class="btn local-only">添加目录...</button>
+              </div>
+            </div>
+            <div class="section-block">
+              <div class="card-header">
+                <strong>部署目标 (deploy_targets)</strong>
+                <button type="button" id="ac-add-target-btn" class="btn small">+ 新增部署目标</button>
+              </div>
+              <div id="ac-targets-list" class="form-stack"></div>
+            </div>
+            <div class="actions-row">
+              <button type="submit" class="btn primary">校验并保存 agent.yaml</button>
+            </div>
+          </form>
+
+          <div id="agent-raw-editor" class="form-stack hidden">
+            <textarea id="ac-raw-yaml" rows="18" class="mono"></textarea>
+            <div class="actions-row">
+              <button id="agent-save-raw-btn" class="btn primary">校验并保存 YAML</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AGENT WEB INFO -->
+      <div id="agent-tab-webinfo" class="tab-panel hidden">
+        <div class="card">
+          <h3>Web 模式访问信息</h3>
+          <div class="kv-list">
+            <div><span>当前监听地址</span><strong id="webinfo-listen">-</strong></div>
+            <div><span>启动模式</span><strong id="webinfo-mode">-</strong></div>
+            <div><span>访问鉴权</span><strong id="webinfo-auth">-</strong></div>
+          </div>
+          <p class="muted small">如需在局域网内通过浏览器远程管理测试机，请在测试机运行：</p>
+          <pre class="terminal compact">logrelay-ui.exe --mode=agent --web --listen 0.0.0.0:17890 --access-token 你的密码</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

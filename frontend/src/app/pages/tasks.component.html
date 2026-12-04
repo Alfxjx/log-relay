@@ -1,0 +1,51 @@
+@if (error(); as message) { <lr-page-error [message]="message" (retry)="refresh()" /> }
+<section id="page-tasks" class="page" aria-labelledby="tasks-title" [attr.aria-busy]="loading()">
+  <div class="page-head">
+    <div><h1 id="tasks-title" tabindex="-1">任务与文件</h1><p>下发日志采集任务、跟踪执行状态并下载归档。</p></div>
+    <button id="btn-refresh-tasks" class="btn" type="button" [disabled]="loading()" (click)="refresh()">刷新任务</button>
+  </div>
+  <section class="panel task-panel">
+    <h2>采集日志</h2>
+    <form id="quick-task-form" class="task-form" (ngSubmit)="collect()">
+      <label>目标设备
+        <select id="task-agent-select" name="agentId" [(ngModel)]="agentId">
+          <option value="">任意空闲设备</option>
+          @for (agent of data()?.agents ?? []; track agent.agent_id) {
+            <option [value]="agent.agent_id">{{ agent.name }}（{{ agent.online ? '在线' : '离线' }}）</option>
+          }
+        </select>
+      </label>
+      <label>采集时间范围<input id="task-since" type="text" name="since" placeholder="如 24h、72h" [(ngModel)]="since" /></label>
+      <label>文件匹配（可选）<input id="task-include" type="text" name="include" placeholder="如 *.log, *.txt" [(ngModel)]="include" /></label>
+      <button class="btn primary" type="submit" [disabled]="saving()">下发任务</button>
+    </form>
+  </section>
+  <section class="table-section">
+    <h2 id="task-history-title">任务历史</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="task-history-title">
+      <table aria-labelledby="task-history-title">
+        <thead><tr><th scope="col">任务 ID</th><th scope="col">类型</th><th scope="col">目标设备</th><th scope="col">执行设备</th><th scope="col">状态</th><th scope="col">文件大小</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
+        <tbody id="tasks-body">
+          @for (task of data()?.tasks ?? []; track task.task_id) {
+            <tr>
+              <td><code>{{ task.task_id }}</code></td><td>{{ types.get(task.type) ?? task.type }}</td>
+              <td><code>{{ task.target_agent_id || '任意' }}</code></td><td><code>{{ task.claimed_by || '—' }}</code></td>
+              <td>
+                @if (statuses.get(task.status); as status) {
+                  <span [class]="'status ' + status.tone">{{ status.label }}</span>
+                } @else { <span class="status">{{ task.status }}</span> }
+                @if (task.error) { <span class="status-detail">{{ task.error }}</span> }
+              </td>
+              <td>{{ task.file_size ? (task.file_size | bytes) : '—' }}</td><td>{{ task.created_at | localTime }}</td>
+              <td>
+                @if (task.file_id; as id) {
+                  <a class="btn small" [href]="fileURL(id)" [attr.download]="task.task_id + '.zip'">下载 ZIP</a>
+                } @else { — }
+              </td>
+            </tr>
+          } @empty { <tr><td colspan="8" class="table-message">{{ empty('暂无任务。') }}</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>

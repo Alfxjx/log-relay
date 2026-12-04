@@ -1,0 +1,24 @@
+server: https://relay.example.com
+token: <64-hex-agent-token>
+agent_id: win01
+poll_interval: 5s
+work_dir: C:\logrelay\work
+allow_paths:
+  - D:\example\Log
+max_file_mb: 200
+max_upload_mb: 500
+max_total_mb: 2000
+log:
+  dir: C:\logrelay\logs
+  level: info
+# deploy_targets:
+#   example-app:
+#     dir: D:\example\app
+#     service_name: ExampleService
+#     # For a desktop app, replace service_name with these two fields:
+#     # process_name: ExampleApp.exe
+#     # start_task: StartExampleApp
+#     preserve:
+#       - "*.config"
+#       - "appsettings.*.json"
+#     timeout: 2m

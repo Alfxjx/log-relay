@@ -1,0 +1,36 @@
+# LogRelay Relay Configuration
+# Zero-config self-host mode works without this file: just run `./logrelay-relay`.
+# Environment variables (LOGRELAY_LISTEN, LOGRELAY_DATA_DIR, LOGRELAY_PUBLIC_URL,
+# LOGRELAY_ADMIN_TOKEN, LOGRELAY_ALLOW_REGISTRATION, LOGRELAY_BILLING_ENABLED,
+# LOGRELAY_MAX_UPLOAD_MB) override values below.
+
+listen: 127.0.0.1:8080
+data_dir: ./relay-data
+public_url: https://relay.example.com
+allow_registration: true
+
+# Optional: set an admin token for headless /api/admin/* calls.
+# The first registered web user is also automatically promoted to admin.
+# admin_token: "change-me-to-a-long-random-secret"
+
+# SaaS billing mode (disabled by default for self-hosting).
+# When enabled, enforces plan agent limits, monthly traffic quotas, and redemption codes.
+billing:
+  enabled: false
+  max_downloads_per_file: 20
+
+max_upload_mb: 500
+max_pending: 30m
+lease: 10m
+poll_wait_max: 60s
+
+# Optional legacy static tokens (mapped to the built-in "default" tenant).
+# In normal self-host or SaaS usage, create tokens via the Web Console instead.
+# client_tokens:
+#   - <64-hex-client-token>
+# agent_tokens:
+#   - <64-hex-agent-token>
+
+retention:
+  files_days: 7
+  tasks_days: 14

@@ -1,0 +1,56 @@
+@if (session.user(); as user) {
+  <div id="app-view" class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>LogRelay</span></div>
+      <nav class="nav" aria-label="控制台导航">
+        @for (item of navigation; track item.id) {
+          @if (item.id !== 'admin' || user.is_admin) {
+            <button class="nav-item" [class.active]="page() === item.id" [attr.data-page]="item.id"
+              [attr.aria-current]="page() === item.id ? 'page' : null" type="button" (click)="navigate(item.id)">
+              <i [class]="'nav-icon icon-' + item.icon" aria-hidden="true"></i>{{ item.label }}
+            </button>
+          }
+        }
+      </nav>
+      <div class="sidebar-footer">
+        <span class="avatar" aria-hidden="true">{{ user.email.charAt(0).toUpperCase() }}</span>
+        <span class="account-email" [title]="user.email">{{ user.email }}</span>
+        <button id="logout-btn" class="btn ghost small" type="button" [disabled]="signingOut()" (click)="signOut()">退出登录</button>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span>控制台</span><span aria-hidden="true">/</span>
+          @for (item of navigation; track item.id) {
+            @if (page() === item.id) { <span>{{ item.label }}</span> }
+          }
+        </div>
+        <span class="mode-badge">{{ session.mode() }}</span>
+      </header>
+      <main class="main" #workspace>
+        <div id="toast" class="toast" [class.hidden]="!session.notification()" [class.err]="session.notification()?.error"
+          role="status" aria-live="polite">{{ session.notification()?.message }}</div>
+        @switch (page()) {
+          @case ('overview') { <lr-overview (navigate)="navigate($event, true)" /> }
+          @case ('agents') { <lr-agents /> }
+          @case ('tokens') { <lr-tokens /> }
+          @case ('tasks') { <lr-tasks /> }
+          @case ('admin') { @if (user.is_admin) { <lr-admin /> } }
+        }
+      </main>
+    </div>
+  </div>
+} @else if (session.startup() === 'ready') {
+  <lr-auth (signedIn)="navigate('overview')" />
+} @else {
+  <div id="startup" class="startup" role="status">
+    <span class="brand-mark" aria-hidden="true"></span>
+    @if (session.startup() === 'error') {
+      <span>暂时无法连接 LogRelay。</span>
+      <button class="btn" type="button" (click)="session.boot()">重试</button>
+    } @else {
+      <span>正在连接 LogRelay…</span>
+    }
+  </div>
+}

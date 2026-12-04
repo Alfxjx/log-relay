@@ -1,0 +1,31 @@
+@if (error(); as message) { <lr-page-error [message]="message" (retry)="refresh()" /> }
+<section id="page-tokens" class="page" aria-labelledby="tokens-title" [attr.aria-busy]="loading()">
+  <div class="page-head">
+    <div><h1 id="tokens-title" tabindex="-1">客户端令牌</h1><p>管理 logrelay-fetch 和 AI Skill 的访问权限。</p></div>
+    <button id="btn-add-token" class="btn primary" type="button" (click)="issue(dialog)">＋ 签发令牌</button>
+  </div>
+  @if (setup(); as instructions) {
+    <section id="new-token-box" class="panel highlight">
+      <div class="section-head">
+        <div><h2>令牌已签发</h2><p>完整令牌仅显示一次，请妥善保存。</p></div>
+        <button id="close-token-box" class="btn small" type="button" (click)="setup.set('')">关闭</button>
+      </div>
+      <pre id="new-token-cli" class="code-block">{{ instructions }}</pre>
+    </section>
+  }
+  <div class="table-scroll" tabindex="0" role="region" aria-labelledby="tokens-title">
+    <table aria-labelledby="tokens-title">
+      <thead><tr><th scope="col">名称</th><th scope="col">前缀</th><th scope="col">创建时间</th><th scope="col">最后使用</th><th scope="col">操作</th></tr></thead>
+      <tbody id="tokens-body">
+        @for (token of data() ?? []; track token.token_id) {
+          <tr>
+            <td>{{ token.name }}</td><td><code>{{ token.token_prefix }}</code></td>
+            <td>{{ token.created_at | localTime }}</td><td>{{ token.last_used_at | localTime }}</td>
+            <td><button class="btn small danger" type="button" (click)="revoke(dialog, token.token_id)">吊销</button></td>
+          </tr>
+        } @empty { <tr><td colspan="5" class="table-message">{{ empty('暂无客户端令牌。') }}</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</section>
+<lr-action-dialog #dialog />

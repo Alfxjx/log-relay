@@ -1,0 +1,15 @@
+.git
+work
+dist
+relay-data
+relay.yaml
+agent.yaml
+token
+frontend/node_modules
+frontend/.angular
+internal/web/static
+**/.env
+**/.env.*
+Data和Log目录功能说明.md
+logrelay-design.md
+docs/superpowers

@@ -1,0 +1,40 @@
+@if (error(); as message) { <lr-page-error [message]="message" (retry)="refresh()" /> }
+<section id="page-agents" class="page" aria-labelledby="agents-title" [attr.aria-busy]="loading()">
+  <div class="page-head">
+    <div><h1 id="agents-title" tabindex="-1">远程设备</h1><p>查看 Agent 心跳，获取新设备安装配置。</p></div>
+    <button id="btn-add-agent" class="btn primary" type="button" (click)="add(dialog)">＋ 新增设备</button>
+  </div>
+  @if (setup(); as item) {
+    <section id="new-agent-box" class="panel highlight">
+      <div class="section-head">
+        <div><h2>设备已创建</h2><p>令牌仅显示一次，请妥善保存。</p></div>
+        <button id="close-agent-box" class="btn small" type="button" (click)="setup.set(null)">关闭</button>
+      </div>
+      <p class="small">Agent Token <code id="new-agent-token">{{ item.token }}</code></p>
+      <p class="small muted">Windows PowerShell 安装命令</p>
+      <pre class="code-block">{{ item.windows_cmd }}</pre>
+      <p class="small muted">Linux / macOS 配置与启动命令</p>
+      <pre class="code-block">{{ item.linux_yaml + '\n# 启动: ' + item.linux_run_hint }}</pre>
+    </section>
+  }
+  <div class="table-scroll" tabindex="0" role="region" aria-labelledby="agents-title">
+    <table aria-labelledby="agents-title">
+      <thead><tr><th scope="col">状态</th><th scope="col">名称</th><th scope="col">Agent ID</th><th scope="col">主机 / 平台</th><th scope="col">版本</th><th scope="col">最后心跳</th><th scope="col">操作</th></tr></thead>
+      <tbody id="agents-body">
+        @for (agent of data() ?? []; track agent.agent_id) {
+          <tr>
+            <td><span class="status" [class.good]="agent.online">{{ agent.online ? '在线' : '离线' }}</span></td>
+            <td>{{ agent.name }}</td><td><code>{{ agent.agent_id }}</code></td>
+            <td>{{ agent.hostname || '—' }}{{ agent.os_arch ? ' (' + agent.os_arch + ')' : '' }}</td>
+            <td>{{ agent.agent_version || '—' }}</td><td>{{ agent.last_seen_at | localTime }}</td>
+            <td><div class="actions">
+              <button class="btn small" data-action="ping" [attr.data-id]="agent.agent_id" type="button" [disabled]="saving()" (click)="ping(agent.agent_id)">Ping</button>
+              <button class="btn small danger" data-action="delete" type="button" (click)="remove(dialog, agent.agent_id)">删除</button>
+            </div></td>
+          </tr>
+        } @empty { <tr><td colspan="7" class="table-message">{{ empty('暂无设备。新增设备后可查看安装配置。') }}</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</section>
+<lr-action-dialog #dialog />

@@ -1,0 +1,93 @@
+@if (error(); as message) { <lr-page-error [message]="message" (retry)="refresh()" /> }
+<section id="page-overview" class="page" aria-labelledby="overview-title" [attr.aria-busy]="loading()">
+  <div class="page-head">
+    <div><h1 id="overview-title" tabindex="-1">总览与用量</h1><p>查看传输用量、设备数量和运行模式。</p></div>
+    <span id="billing-month" class="period">{{ data()?.month }}</span>
+  </div>
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">本月传输流量</div>
+      <div id="ov-used" class="metric-value">{{ data() ? (data()?.used_bytes | bytes) : '—' }}</div>
+      @if (data(); as summary) {
+        @if (billing()) {
+          <div class="progress" role="progressbar" aria-label="月度流量用量" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="quota()">
+            <div class="progress-fill" [style.width.%]="quota()"></div>
+          </div>
+          <div class="muted small">额度 {{ summary.effective_plan.monthly_bytes | bytes }} · 剩余 {{ summary.remaining_bytes | bytes }}</div>
+        } @else {
+          <div class="muted small">本月完成 {{ summary.tasks_count }} 次采集</div>
+        }
+      }
+    </div>
+    <div class="metric">
+      <div class="metric-label">已注册设备</div>
+      <div class="metric-value">{{ data()?.active_agents ?? '—' }}</div>
+      @if (data(); as summary) {
+        <div class="muted small">{{ billing() ? '上限 ' + summary.effective_plan.max_agents + ' 台' : '不限制设备数量' }}</div>
+      }
+    </div>
+    <div class="metric" [class.last-metric]="!billing()">
+      <div class="metric-label">{{ billing() ? '当前套餐' : '运行模式' }}</div>
+      <div id="ov-plan" class="metric-value">{{ data() ? (billing() ? data()?.effective_plan?.name : '自托管') : '—' }}</div>
+      @if (data(); as summary) {
+        <div class="muted small">
+          @if (!billing()) { 无配额限制 }
+          @else if (summary.plan_expires_at) { 到期 {{ summary.plan_expires_at | localTime }} }
+          @else { 永久基础版 }
+        </div>
+      }
+    </div>
+    @if (billing()) {
+      <div class="metric">
+        <div class="metric-label">加油包余额</div>
+        <div id="ov-bonus" class="metric-value">{{ data() ? (data()?.bonus_bytes | bytes) : '—' }}</div>
+        <div class="muted small">套餐耗尽后自动抵扣</div>
+      </div>
+    }
+  </div>
+  <section class="overview-links" aria-labelledby="quick-links-title">
+    <h2 id="quick-links-title">快捷操作</h2>
+    <button class="quick-link" data-go="agents" type="button" (click)="navigate.emit('agents')"><strong>管理设备</strong><span>查看在线状态与安装配置</span><span class="arrow" aria-hidden="true">→</span></button>
+    <button class="quick-link" data-go="tasks" type="button" (click)="navigate.emit('tasks')"><strong>采集日志</strong><span>下发任务或下载历史归档</span><span class="arrow" aria-hidden="true">→</span></button>
+    <button class="quick-link" data-go="tokens" type="button" (click)="navigate.emit('tokens')"><strong>签发令牌</strong><span>为命令行与 AI Skill 配置访问权限</span><span class="arrow" aria-hidden="true">→</span></button>
+  </section>
+  @if (billing()) {
+    <div class="grid-2">
+      <section class="panel">
+        <h2>兑换码激活</h2>
+        <form id="redeem-form" class="row" ngNativeValidate (ngSubmit)="redeem()">
+          <input id="redeem-code" name="code" type="text" aria-label="兑换码" placeholder="LR-XXXX-XXXX-XXXX" required [(ngModel)]="code" />
+          <button class="btn primary" type="submit" [disabled]="saving()">激活</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>套餐档位</h2>
+        <div class="plans-grid">
+          @if (data(); as summary) {
+            @for (plan of summary.plans; track plan.plan_id) {
+              <div class="plan-box" [class.active]="plan.plan_id === summary.effective_plan.plan_id">
+                <strong>{{ plan.name }}</strong>
+                <div>{{ plan.price_fen === 0 ? '免费' : '¥' + (plan.price_fen / 100) + '/月' }}</div>
+                <div class="muted">{{ plan.monthly_bytes | bytes }} / 月</div>
+                <div class="muted">{{ plan.max_agents }} 台 · 留存 {{ plan.retention_days }} 天</div>
+              </div>
+            }
+          }
+        </div>
+      </section>
+    </div>
+    <section class="table-section">
+      <h2 id="ledger-title">最近计费流水</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="ledger-title">
+        <table aria-labelledby="ledger-title">
+          <thead><tr><th scope="col">时间</th><th scope="col">任务 ID</th><th scope="col">大小</th><th scope="col">扣费来源</th></tr></thead>
+          <tbody>
+            @for (entry of data()?.recent_ledger ?? []; track entry.ledger_id) {
+              <tr><td>{{ entry.created_at | localTime }}</td><td><code>{{ entry.task_id }}</code></td><td>{{ entry.bytes | bytes }}</td><td>{{ entry.source }}</td></tr>
+            } @empty { <tr><td colspan="4" class="table-message">{{ empty('暂无扣费记录') }}</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</section>
